@@ -1,0 +1,4 @@
+# Fictional entries for illustration only. Generate a manifest for your own audio.
+# Each entry is relative to the dataset root.
+example/session_a/piano_001.wav
+example/session_b/piano_002.flac

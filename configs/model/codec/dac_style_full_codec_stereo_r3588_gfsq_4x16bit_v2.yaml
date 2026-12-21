@@ -1,0 +1,33 @@
+encoder:
+  type: dac_style_residual_conv
+  params:
+    input_channels: 2
+    channels: 64
+    latent_dim: 1024
+    rates: [3, 5, 8, 8]
+
+quantizer:
+  family:
+    type: fsq
+    params:
+      dim: 1024
+      levels: [2,2,2,2, 2,2,2,2, 2,2,2,2, 2,2,2,2]
+      codebook_dim: 16
+      preserve_symmetry: true
+      commitment_weight: 0.0
+      codebook_weight: 0.0
+  topology:
+    type: grouped
+    params:
+      dim: 1024
+      num_groups: 4
+
+decoder:
+  type: dac_style_residual_conv
+  params:
+    input_channels: 1024
+    channels: 1536
+    rates: [8, 8, 5, 3]
+    output_channels: 2
+    use_tanh: false
+    final_conv_bias: false

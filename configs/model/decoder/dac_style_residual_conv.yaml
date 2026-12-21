@@ -1,0 +1,7 @@
+type: dac_style_residual_conv
+params:
+  # Verified Phase 1 defaults from local descript-audio-codec decoder.
+  input_channels: 1024
+  channels: 1536
+  rates: [8, 8, 4, 2]
+  output_channels: 1

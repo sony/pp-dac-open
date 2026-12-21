@@ -1,0 +1,39 @@
+losses:
+  waveform:
+    type: waveform_l1
+    weight: 0.0
+    start_step: 0
+    params: {}
+
+  stft:
+    type: multi_scale_stft
+    weight: 0.0
+    start_step: 0
+    params:
+      window_lengths: [2048, 512]
+      clamp_eps: 1.0e-5
+      mag_weight: 1.0
+      log_weight: 1.0
+      pow: 2.0
+
+  mel_stereo_lr_ms:
+    type: mel_spectrogram_stereo_lr_ms
+    weight: 15.0
+    start_step: 0
+    params:
+      sample_rate: 48000
+      n_mels: [5, 10, 20, 40, 80, 160, 320]
+      window_lengths: [32, 64, 128, 256, 512, 1024, 2048]
+      mel_fmin: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      mel_fmax: [null, null, null, null, null, null, null]
+      mel_norm: slaney
+      mel_scale: slaney
+      mel_spectrogram_power: 1.0
+      pow: 1.0
+      clamp_eps: 1.0e-5
+      mag_weight: 0.0
+      log_weight: 1.0
+      include_lr: true
+      include_mid_side: true
+      lr_weight: 0.5
+      mid_side_weight: 0.5

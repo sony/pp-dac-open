@@ -1,0 +1,29 @@
+# Stereo DAC-like MPD + band-split MRD recipe for multichannel smoke validation.
+
+discriminators:
+  mpd:
+    type: dac_style_mpd
+    params:
+      input_channels: 2
+      periods: [2, 3, 5, 7, 11]
+      remove_dc: false
+      peak_normalize: false
+      peak_scale: 0.8
+      eps: 1.0e-6
+
+  mrd:
+    type: dac_style_mrd
+    params:
+      input_channels: 2
+      fft_sizes: [2048, 1024, 512]
+      hop_factor: 0.25
+      bands:
+        - [0.0, 0.1]
+        - [0.1, 0.25]
+        - [0.25, 0.5]
+        - [0.5, 0.75]
+        - [0.75, 1.0]
+      remove_dc: false
+      peak_normalize: false
+      peak_scale: 0.8
+      eps: 1.0e-6

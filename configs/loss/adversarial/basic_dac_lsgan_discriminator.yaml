@@ -1,0 +1,8 @@
+# DAC-like adversarial discriminator-side stack (LS-GAN).
+
+losses:
+  adv_disc:
+    type: dac_lsgan_discriminator
+    weight: 1.0
+    start_step: 0
+    params: {}

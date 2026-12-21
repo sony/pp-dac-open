@@ -1,0 +1,24 @@
+name: dac_baseline_v1
+version: 1
+
+description: >
+  Versioned DAC-first baseline recipe for reproducible adversarial training.
+  This file is the canonical experiment descriptor and points to the
+  profile-based unified training entrypoint.
+
+entrypoint:
+  script: scripts/train.py
+  profile: dac_adversarial_baseline
+
+reproducibility:
+  seed: 0
+  deterministic: true
+  notes:
+    - Use configs/train/reconstruction_adversarial_baseline.yaml as resolved train config.
+    - Keep discriminator stack MPD+MRD unless explicitly version-bumped.
+
+artifacts:
+  output_dir: runs/reconstruction_adversarial_baseline
+  expected_files:
+    - resolved_config.json
+    - checkpoints/last.ckpt

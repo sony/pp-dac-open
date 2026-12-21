@@ -1,0 +1,7 @@
+type: dac_style_residual_conv
+params:
+  # Verified Phase 2 defaults from local descript-audio-codec encoder.
+  input_channels: 1
+  channels: 64
+  latent_dim: 1024
+  rates: [2, 4, 8, 8]

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pp-dac-open"
+version = "0.1.0"
+description = "PianoPoet DAC (PP-DAC): 48 kHz stereo neural audio codec training and inference"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+
+dependencies = [
+    "torch>=2.1",
+    "torchaudio>=2.1",
+    "lightning>=2.1",
+    "numpy",
+    "scipy",
+    "soundfile",
+    "pyyaml",
+    "einops",
+    "safetensors",
+    "tensorboard",
+]
+
+[project.optional-dependencies]
+wandb = ["wandb"]
+vq = ["vector-quantize-pytorch"]
+all = ["wandb", "vector-quantize-pytorch"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["neural_codec", "neural_codec.*"]

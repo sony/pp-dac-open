@@ -1,0 +1,15 @@
+# DAC-like adversarial generator-side stack (LS-GAN + feature matching).
+
+losses:
+  adv_gen:
+    type: dac_lsgan_generator
+    weight: 1.0
+    start_step: 0
+    params: {}
+
+  adv_feat:
+    type: feature_matching
+    weight: 2.0
+    start_step: 0
+    params:
+      detach_real: true

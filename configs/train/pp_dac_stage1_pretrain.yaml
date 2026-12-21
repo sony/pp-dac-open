@@ -1,0 +1,211 @@
+# PP-DAC Stage 1: Short-context pretraining (32 frames / ~0.64s at 48 kHz)
+# Reconstruction loss: DAC-style multi-scale stereo L/R + Mid/Side mel spectrogram
+# GAN: DAC-style MPD + MRD
+# Model: 48 kHz stereo, 960x downsampling (50 Hz), 4x16-bit grouped FSQ (64-bit bottleneck)
+
+# Global random seed for reproducibility (data split, initialization, etc.).
+seed: 42
+
+# Path to the codec model architecture/configuration.
+model_config: configs/model/codec/dac_style_full_codec_stereo_r3588_gfsq_4x16bit_v2.yaml
+# Path to reconstruction loss configuration.
+loss_config: configs/loss/reconstruction/basic_reconstruction_48k_stereo_lr_ms.yaml
+
+# Path to discriminator architecture/configuration.
+discriminator_config: configs/model/discriminator/mpd_mrd_basic_stereo.yaml
+# Path to discriminator-side adversarial loss configuration.
+discriminator_loss_config: configs/loss/adversarial/basic_dac_lsgan_discriminator.yaml
+# Path to generator-side adversarial loss configuration.
+generator_loss_config: configs/loss/adversarial/basic_dac_lsgan.yaml
+
+# Optional inline overrides merged on top of generator_loss_config.
+#generator_loss_overrides:
+#  losses:
+#    adv_gen:
+#      weight: 0.1
+#      start_step: 0
+#    adv_feat:
+#      weight: 5.0
+#      start_step: 0
+
+# Optional inline overrides merged on top of discriminator_loss_config.
+#discriminator_loss_overrides:
+#  losses:
+#    adv_disc:
+#      start_step: 5000
+
+# Directory where checkpoints, logs, and artifacts are written.
+output_dir: runs/pp_dac_stage1_pretrain
+
+# Optimizer settings for the generator/codec model.
+optimizer:
+  # Optimizer algorithm.
+  type: adamw
+  # Base learning rate.
+  lr: 1.0e-4
+  # Weight decay (L2-style regularization).
+  weight_decay: 1.0e-3
+  # Adam beta coefficients: [beta1, beta2].
+  betas: [0.8, 0.99]
+
+# Learning-rate scheduler settings for the generator/codec model.
+scheduler:
+  # Scheduler type.
+  type: warmup_cosine
+  # Linear warmup steps before cosine decay begins.
+  warmup_steps: 10000 # already removed the double global steps, because this is for generator only
+  # Total steps for the full cosine annealing schedule.
+  total_steps: 1000000
+  # Minimum LR at the end of cosine decay.
+  min_lr: 1.0e-6
+
+# Optimizer settings for the discriminator.
+discriminator_optimizer:
+  # Optimizer algorithm.
+  type: adamw
+  # Base learning rate.
+  lr: 1.0e-4
+  # Weight decay (L2-style regularization).
+  weight_decay: 1.0e-3
+  # Adam beta coefficients: [beta1, beta2].
+  betas: [0.8, 0.99]
+
+# Learning-rate scheduler settings for the discriminator.
+discriminator_scheduler:
+  # Scheduler type.
+  type: warmup_cosine
+  # Linear warmup steps before cosine decay begins.
+  warmup_steps: 10000 # already removed the double global steps, because this is for discriminator only
+  # Total steps for the full cosine annealing schedule.
+  total_steps: 1000000
+  # Minimum LR at the end of cosine decay.
+  min_lr: 1.0e-6
+
+# Weights for VQ/quantizer-related auxiliary losses.
+quantizer_loss_weights:
+  # Weight for commitment loss (encoder commits to selected codes).
+  commitment_loss: 0.0
+  # Weight for codebook loss (updates embedding vectors).
+  codebook_loss: 0.0
+
+# Alternating optimization schedule between generator and discriminator.
+optimization_schedule:
+  # Number of generator update steps per cycle.
+  g_steps: 1
+  # Number of discriminator update steps per cycle.
+  d_steps: 1
+
+# Dataset and dataloader configuration.
+data:
+  # Root directory containing training audio files.
+  dataset_root: data/train
+  # Generate this manifest before training (see README.md). Its location is
+  # relative to the repository root; the audio entries are relative to dataset_root.
+  train_manifests:
+    - configs/data/manifests/train.txt
+  # Optional validation manifests (null means auto-split from train set).
+  val_manifests: null
+  # Target audio sample rate in Hz.
+  sample_rate: 48000
+  # Number of samples per training segment/crop.
+  # Keep this divisible by codec stride (3*5*8*8 = 960) to avoid
+  # reconstruction-length mismatch errors.
+  # For r3588 (odd strides 3 and 5), decoder output is effectively
+  # (960 * latent_frames - 4). Use matched lengths to avoid reconstruction
+  # mismatch errors such as 30716 vs 30720.
+  segment_num_samples: 30716
+  # Optional validation-only segment length override (about 20s at 48kHz),
+  # also stride-aligned to avoid the same mismatch class.
+  val_segment_num_samples: 959996
+  # Number of samples per batch.
+  batch_size: 24
+  # Optional validation-only batch size override (smaller for memory savings).
+  val_batch_size: 1
+  # Number of dataloader worker processes.
+  num_workers: 16
+  # Batches prefetched per worker when num_workers > 0.
+  prefetch_factor: 2
+  # Fraction of data reserved for validation when auto-splitting.
+  val_split_ratio: 0.0005
+  # Random seed used for train/val splitting.
+  split_seed: 42
+  # Whether to resample files that do not match sample_rate.
+  resample_if_needed: true
+  # Channel handling mode (e.g., mono/stereo conversion behavior).
+  channel_mode: stereo
+  # Whether to validate/read audio files before training starts.
+  preflight_check_audio: false
+
+# Trainer/runtime configuration (Lightning-style training loop controls).
+trainer:
+  # Hardware accelerator selection (auto chooses best available).
+  accelerator: auto
+  # Number of devices (e.g., GPUs/CPUs) to use.
+  devices: 1
+  # DDP strategy that tolerates intentionally unused params per backward pass
+  # in GAN-style separate discriminator/generator updates.
+  #strategy: ddp_find_unused_parameters_true
+  # Numerical precision mode for training.
+  precision: bf16-mixed
+  # Maximum number of epochs (large value to rely on max_steps).
+  max_epochs: 1000000
+  # Hard cap on total optimization steps.
+  max_steps: 2000000 # this is the doubled global steps, so 1M is actually 500k steps for generator and discriminator each
+  # Logging frequency in training steps.
+  log_every_n_steps: 50
+  # Validation frequency in training steps.
+  val_check_interval: 50000
+  # Disable epoch-bounded validation checks so val_check_interval is global-step based.
+  check_val_every_n_epoch: null
+  # Fraction of training batches to run each epoch.
+  limit_train_batches: 1.0
+  # Fraction of validation batches to run each validation pass.
+  limit_val_batches: 1.0
+  # In manual optimization, clip values are applied inside the module
+  # (Trainer-level clipping is disabled automatically to avoid Lightning errors).
+  gradient_clip_val_generator: 1.0e3
+  gradient_clip_val_discriminator: 10.0
+  # Clipping mode: norm or value.
+  gradient_clip_algorithm: norm
+  # Number of sanity-check validation steps before training.
+  num_sanity_val_steps: 0
+  # Enforce deterministic operations when possible.
+  deterministic: false
+  # Enable backend benchmark mode for potential speedups.
+  benchmark: true
+  # Save checkpoint every N training steps.
+  checkpoint_interval_steps: 50000
+  # Number of validation audio examples to log.
+  validation_audio_log_samples: 8
+  # Maximum number of validation batches scanned to collect logged examples.
+  validation_audio_log_max_batches: 100
+  # Audio logging cadence in epochs.
+  validation_audio_log_every_n_epochs: 1
+  # Experiment logger backend.
+  logger_backend: tensorboard
+  # Logger project name.
+  logger_project: pp-dac-open
+  # Logger account/team entity (null uses default).
+  logger_entity: null
+  # Human-readable run name.
+  logger_run_name: pp_dac_stage1_pretrain
+  # Tag list attached to the run.
+  logger_tags: [pp-dac, stage1, 48khz, 960x, stereo, gfsq, 4x16bit]
+  # Resume policy for existing runs/checkpoints.
+  logger_resume: allow
+
+# Generator Exponential Moving Average (EMA) settings.
+ema:
+  # Enable EMA shadow parameter tracking for the generator model only.
+  enabled: true
+  # Target EMA decay rate.
+  decay: 0.9999
+  # Generator update step at which EMA averaging begins.
+  start_step: 0
+  # Apply EMA update every N generator optimizer steps.
+  update_every: 1
+  # Ramp decay via min(decay, (1 + num_updates) / (10 + num_updates)).
+  use_warmup: true
+  # Validation mode: "both" (raw as val_epoch/* and EMA as val_epoch_ema/* + side-by-side audio),
+  # "ema" (evaluate EMA weights only), or "raw" (track EMA in checkpoints, evaluate raw weights).
+  eval_mode: both
