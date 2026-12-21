@@ -136,6 +136,13 @@ bash jobs/inference/reconstruct_chunkwise.sh \
 - Set `STRATEGY=overlap-add` to switch to overlap-add chunking.
 - Override GPU selection with `CUDA_VISIBLE_DEVICES=...`.
 
+## Evaluation
+
+To evaluate reconstructed audio, see
+[audio-eval-tools](https://github.com/ik4sumii/audio-eval-tools). We used this
+toolkit, originally developed for [FLOMSS](https://arxiv.org/abs/2610.17821), to
+compute most of the signal- and embedding-based metrics in the PianoPoet paper.
+
 ## Citation
 
 ```bibtex
