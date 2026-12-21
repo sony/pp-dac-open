@@ -59,7 +59,7 @@ Generated manifests in `configs/data/manifests/` are ignored by Git.
 
 ## Training
 
-PP-DAC training is organized into two stages:
+After preparing your training manifest, run the two stages in order:
 
 1. **Stage 1 — Short-context pretraining** ([configs/train/pp_dac_stage1_pretrain.yaml](configs/train/pp_dac_stage1_pretrain.yaml)):
    trains from scratch with 30,716-sample crops (32 latent frames, ≈ 0.64 s at 48 kHz).
@@ -70,24 +70,14 @@ The codec architecture is defined in
 [configs/model/codec/dac_style_full_codec_stereo_r3588_gfsq_4x16bit_v2.yaml](configs/model/codec/dac_style_full_codec_stereo_r3588_gfsq_4x16bit_v2.yaml).
 Training combines stereo L/R + Mid/Side multi-scale mel reconstruction loss with
 multi-period and multi-resolution adversarial and feature-matching losses, along
-with generator EMA tracking.
+with generator EMA tracking. See the stage configurations above for the full
+training settings.
 
-| Setting             | Stage 1 (`pp_dac_stage1_pretrain`)                    | Stage 2 (`pp_dac_stage2_long_context`)                |
-| ------------------- | ------------------------------------------------------- | ------------------------------------------------------- |
-| Audio               | 48,000 Hz, stereo                                       | 48,000 Hz, stereo                                       |
-| Stride / Frame rate | 960× (50 Hz)                                           | 960× (50 Hz)                                           |
-| Bottleneck          | 4 × 16-bit grouped FSQ (64-bit)                        | 4 × 16-bit grouped FSQ (64-bit)                        |
-| Training segment    | 30,716 samples (32 frames, ≈ 0.64 s)                   | 61,436 samples (64 frames, ≈ 1.28 s)                   |
-| Validation segment  | 959,996 samples (≈ 20 s)                               | 959,996 samples (≈ 20 s)                               |
-| Batch size          | 24 (train) / 1 (val)                                    | 24 (train) / 1 (val)                                    |
-| Precision           | `bf16-mixed`                                          | `bf16-mixed`                                          |
-| Optimizers (G & D)  | AdamW (`lr=1e-4`, `wd=1e-3`, `betas=(0.8, 0.99)`) | AdamW (`lr=1e-4`, `wd=1e-3`, `betas=(0.8, 0.99)`) |
-| LR schedule         | 10k warmup + cosine decay to `1e-6`                   | 10k warmup + cosine decay to `1e-6`                   |
-| Generator EMA       | Enabled (`decay=0.9999`, warmup)                      | Enabled (`decay=0.9999`, warmup)                      |
-
-> **Note on segment lengths**: Because the codec uses strides `[3, 5, 8, 8]`,
-> decoder outputs have length `960 * latent_frames - 4`. Preserve stride-aligned
-> crop lengths (such as `30716`, `61436`, `959996`) when changing segment sizes.
+> **Note on segment lengths**: While adapting the original DAC model, which
+> downsamples by a factor of 512, we noticed a decoder length bug: in this port,
+> the decoder consistently returns four fewer samples than `960 * latent_frames`.
+> When changing crop sizes, use lengths of `960 * latent_frames - 4` samples,
+> such as `30716`, `61436`, or `959996`.
 
 ### Run Stage 1
 
