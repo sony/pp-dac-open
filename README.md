@@ -6,9 +6,9 @@ It uses a DAC-style convolutional encoder/decoder with a 960x downsampling ratio
 
 This repository contains the training and chunkwise full-track reconstruction code for PP-DAC.
 
-📖 Read our [paper](https://arxiv.org/abs/2612.11981)
-🤗 Download the checkpoints from our [Hugging Face page](https://huggingface.co/loubb/pianopoet)
-🎹 Listen to examples on our [demo page](https://zzaudio.github.io/pianopoet-demopage/)
+📖 Read our [paper](https://arxiv.org/abs/2612.11981)<br>
+🤗 Download the checkpoints from our [Hugging Face page](https://huggingface.co/loubb/pianopoet)<br>
+🎹 Listen to examples on our [demo page](https://zzaudio.github.io/pianopoet-demopage/)<br>
 🎼 Main PianoPoet repository: [sony/pianopoet-open](https://github.com/sony/pianopoet-open)
 
 ## Installation
